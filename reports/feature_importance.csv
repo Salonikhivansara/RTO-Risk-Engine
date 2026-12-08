@@ -1,0 +1,10 @@
+Feature,Importance
+order_value,2851
+order_day,1629
+customer_past_orders,1295
+address_quality_score,1170
+order_month,1040
+order_weekday,787
+is_cod,222
+poor_address,5
+is_new_customer,1

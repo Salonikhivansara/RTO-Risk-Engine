@@ -1,0 +1,3 @@
+Model,Accuracy,RTO_Precision,RTO_Recall,RTO_F1_Score
+Logistic Regression,69.79,54,33,0.41
+LightGBM,69.65,53,32,0.40

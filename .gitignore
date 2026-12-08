@@ -1,0 +1,19 @@
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Temporary files
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local generated data
+data/raw/
+data/processed/
+data/rto.db
+
+# System files
+.DS_Store
+Thumbs.dbdesktop.ini
+
+/reports/screenshots/desktop.ini

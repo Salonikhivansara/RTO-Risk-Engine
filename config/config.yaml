@@ -1,0 +1,15 @@
+project:
+  name: RTO Risk Engine
+  random_seed: 42
+
+data:
+  total_orders: 300000
+  months: 12
+
+costs:
+  forward_shipping: 70
+  reverse_shipping: 60
+  packaging: 20
+  cod_fee: 30
+  damage_restock: 20
+  delivered_margin: 250

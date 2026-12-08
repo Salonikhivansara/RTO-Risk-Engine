@@ -5,7 +5,7 @@ import joblib
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, classification_report, average_precision_score
 
 # Load processed dataset
 df = pd.read_csv("data/processed/rto_features.csv")
@@ -58,6 +58,34 @@ model.fit(X_train, y_train)
 
 # Predictions
 predictions = model.predict(X_test)
+
+# Predicted probabilities
+probabilities = model.predict_proba(X_test)[:, 1]
+
+# PR-AUC
+pr_auc = average_precision_score(y_test, probabilities)
+
+print("PR-AUC:", round(pr_auc, 4))
+
+# Top-Decile Lift
+results = pd.DataFrame({
+    "actual_rto": y_test.values,
+    "predicted_risk": probabilities
+})
+
+top_10_percent = results.nlargest(
+    int(len(results) * 0.10),
+    "predicted_risk"
+)
+
+overall_rto_rate = results["actual_rto"].mean()
+top_decile_rto_rate = top_10_percent["actual_rto"].mean()
+
+top_decile_lift = top_decile_rto_rate / overall_rto_rate
+
+print("Overall RTO Rate:", round(overall_rto_rate * 100, 2), "%")
+print("Top 10% RTO Rate:", round(top_decile_rto_rate * 100, 2), "%")
+print("Top-Decile Lift:", round(top_decile_lift, 2), "x")
 
 # Evaluation
 print("\nTIME-BASED MODEL EVALUATION")

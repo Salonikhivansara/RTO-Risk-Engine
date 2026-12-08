@@ -87,6 +87,19 @@ Models explored:
 A chronological train-test split was used to evaluate model performance.
 
 The calibrated model is used by the prediction API.
+### Logistic Regression Evaluation
+
+Evaluated on 60,000 test orders using a chronological train-test split.
+
+- Accuracy: 69.79%
+- PR-AUC: 0.4756
+- RTO Precision: 54%
+- RTO Recall: 33%
+- Overall Test RTO Rate: 31.58%
+- Top 10% Risky Orders RTO Rate: 54.42%
+- Top-Decile Lift: 1.72x
+
+The highest-risk 10% of orders had an observed RTO rate 1.72 times the overall test-set rate. These results are based on synthetic data and do not represent guaranteed real-world performance.
 
 ## 🚀 API Endpoints
 

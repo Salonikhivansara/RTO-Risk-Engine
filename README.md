@@ -53,6 +53,10 @@ This project uses a **synthetically generated dataset** containing 300,000 e-com
 
 The dataset is synthetic and does not represent actual customer or business transactions.
 
+## Project Demo
+
+![RTO Risk Engine Demo](RTO_Risk_Engine_Demo.gif)
+
 ## ⚙️ Project Features
 
 ### 1. Business Overview Dashboard

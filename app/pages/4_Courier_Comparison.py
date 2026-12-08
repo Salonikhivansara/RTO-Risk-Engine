@@ -62,11 +62,7 @@ display_df = courier_stats.copy()
 display_df["rto_rate"] = display_df["rto_rate"].round(2)
 display_df["delivery_rate"] = display_df["delivery_rate"].round(2)
 
-st.dataframe(
-    display_df,
-    use_container_width=True,
-    hide_index=True
-)
+st.table(display_df)
 
 # RTO comparison chart
 st.subheader("RTO Rate by Courier")

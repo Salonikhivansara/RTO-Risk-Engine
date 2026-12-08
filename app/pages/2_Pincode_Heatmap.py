@@ -26,11 +26,10 @@ pincode_analysis["rto_rate"] = (
 # Display analysis
 st.subheader("Pincode Performance")
 
-st.dataframe(
+st.table(
     pincode_analysis.sort_values(
         "rto_rate", ascending=False
-    ),
-    use_container_width=True
+    )
 )
 
 # Chart

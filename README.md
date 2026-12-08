@@ -1,221 +1,203 @@
-
 # 📦 RTO Risk Engine
-### E-commerce Return to Origin Risk Analytics
+### E-commerce Return-to-Origin (RTO) Risk Analytics
 
-An end-to-end data analytics and machine learning project that analyzes e-commerce Return to Origin (RTO) orders and identifies potentially risky orders.
+An end-to-end data analytics and machine learning project that predicts the Return-to-Origin (RTO) risk of e-commerce orders and recommends actions to reduce potential business losses.
 
-## 🎯 Project Objective
+**Live Dashboard:** https://rto-risk-engine-qtpmqutkmqyvzx6bw9nkuk.streamlit.app/
 
-RTO occurs when an order is shipped but cannot be successfully delivered and returns to the seller.
+**Live API:** https://rto-risk-engine-api.onrender.com
 
-This project aims to:
-- Analyze RTO patterns in e-commerce orders.
-- Identify factors associated with higher RTO rates.
-- Predict RTO risk using machine learning.
-- Recommend actions for high-risk COD orders.
+**API Documentation:** https://rto-risk-engine-api.onrender.com/docs
+
+---
+
+## 🎯 Business Problem
+
+Cash on Delivery (COD) orders can result in Return-to-Origin when customers refuse or fail to accept deliveries.
+
+RTO creates additional costs for e-commerce businesses, including forward shipping, reverse shipping, packaging, and COD fees.
+
+This project helps identify potentially risky orders before dispatch and recommends suitable business actions.
+
+## 💡 Project Objectives
+
+- Predict RTO probability for individual orders.
+- Identify high-risk orders using customer and order information.
+- Recommend actions such as PUSH PREPAID or BLOCK COD.
+- Analyze RTO patterns across pincodes and courier partners.
 - Estimate potential savings through an RTO savings simulator.
 
-## 🛠️ Technologies Used
+## 🛠️ Tech Stack
 
-- Python
-- Pandas and NumPy
-- SQLite and SQL
-- Scikit-learn
+| Category | Tools |
+|---|---|
+| Programming | Python |
+| Data Analysis | Pandas, NumPy |
+| Database | SQLite |
+| Machine Learning | Scikit-learn, LightGBM |
+| Explainability | SHAP |
+| Dashboard | Streamlit |
+| API | FastAPI |
+| Deployment | Docker, Render, Streamlit Community Cloud |
+| Version Control | Git, GitHub |
+
+## 📊 Dataset
+
+This project uses a **synthetically generated dataset** containing 300,000 e-commerce orders.
+
+- Total orders: 300,000
+- RTO orders: 94,641
+- Delivered orders: 205,359
+- Overall RTO rate: 31.55%
+- Data period: December 2025 – November 2026
+
+The dataset is synthetic and does not represent actual customer or business transactions.
+
+## ⚙️ Project Features
+
+### 1. Business Overview Dashboard
+Displays total orders, RTO orders, delivered orders, and overall RTO rate.
+
+### 2. Order Risk Scorer
+Accepts order information and predicts RTO risk with a recommended business action.
+
+### 3. Pincode Heatmap
+Analyzes RTO patterns across delivery pincodes.
+
+### 4. Savings Simulator
+Estimates potential savings from preventing high-risk RTO orders using configurable assumptions.
+
+### 5. Courier Comparison
+Compares RTO rates across courier partners.
+
+### 6. Prediction API
+A FastAPI service provides an endpoint to score individual orders.
+
+## 🧠 Machine Learning
+
+Models explored:
+- Logistic Regression
 - LightGBM
-- SHAP
-- Streamlit
-- Matplotlib
+- Calibrated Logistic Regression
 
-## 📊 Dataset Overview
+A chronological train-test split was used to evaluate model performance.
 
-This project uses a synthetically generated dataset.
+The calibrated model is used by the prediction API.
 
-| Metric | Value |
-|---|---:|
-| Total Orders | 300,000 |
-| RTO Orders | 94,641 |
-| Delivered Orders | 205,359 |
-| Overall RTO Rate | 31.55% |
+## 🚀 API Endpoints
 
-The dataset covers 12 months, from December 2025 to November 2026.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | API home |
+| GET | `/health` | Health check |
+| POST | `/score` | Predict order RTO risk |
 
-## 🔍 Exploratory Data Analysis
+Example prediction response:
 
-Key findings:
+```json
+{
+  "rto_risk_percent": 49.39,
+  "recommended_action": "PUSH PREPAID"
+}
+```
 
-- COD RTO rate: 40.06%
-- Prepaid RTO rate: 15.69%
-- New customer RTO rate: 45.77%
-- Repeat customer RTO rate: 30.53%
-- Poor address quality is associated with higher RTO.
+## 🏗️ Project Architecture
 
-## 🤖 Machine Learning Models
+```mermaid
+flowchart TD
+    A[Synthetic Order Data] --> B[Data Processing]
+    B --> C[SQLite Database]
+    C --> D[Feature Engineering]
+    D --> E[Machine Learning Model]
+    E --> F[Calibrated Model]
+    F --> G[FastAPI Prediction API]
+    F --> H[Streamlit Dashboard]
+    G --> I[Docker]
+    I --> J[Render Deployment]
+    H --> K[Streamlit Cloud]
+```
 
-Two models were trained using a chronological train-test split.
+## 💰 Business Impact Simulation
 
-| Model | Accuracy | RTO Precision | RTO Recall | RTO F1 |
-|---|---:|---:|---:|---:|
-| Logistic Regression | 69.79% | 54% | 33% | 0.41 |
-| LightGBM | 69.65% | 53% | 32% | 0.40 |
+The savings simulator uses an illustrative cost-per-RTO assumption of ₹180.
 
-A calibrated Logistic Regression model was also developed.
+This includes:
+- Forward shipping: ₹70
+- Reverse shipping: ₹60
+- Packaging: ₹20
+- COD fee: ₹30
 
-- Calibrated model accuracy: 69.79%
-- Brier score: 0.1945
-- RTO recall: 35%
+Potential savings depend on the assumed RTO prevention rate. These are scenario estimates, not guaranteed business savings.
 
-## 📈 Model Explainability
+## ▶️ Run Locally
 
-SHAP was used to understand the factors influencing model predictions.
-
-Generated reports:
-- `reports/shap_summary.png`
-- `reports/shap_importance.png`
-- `reports/feature_importance.png`
-
-## 💰 RTO Savings Simulator
-
-The simulator identifies the top 10% of orders by predicted RTO risk.
-
-Example test-period results:
-
-- Test orders: 60,000
-- High-risk orders: 6,000
-- Observed RTOs in high-risk group: 3,265
-- Assumed prevention rate: 30%
-- Estimated prevented RTOs: 979
-- Assumed cost per RTO: ₹180
-- Estimated savings: ₹176,220
-
-Savings are illustrative estimates based on an assumed prevention rate, not guaranteed business results.
-
-## 📊 Streamlit Dashboard
-
-The interactive dashboard includes:
-
-1. Business Overview
-2. Order Risk Scorer
-3. Pincode RTO Analysis
-4. RTO Savings Simulator
-5. Courier Partner Comparison
-
-## 🚀 How to Run the Project
-
-### Step 1: Activate the virtual environment
-
-Windows:
+Clone the repository:
 
 ```bash
+git clone https://github.com/Salonikhivansara/RTO-Risk-Engine.git
+cd RTO-Risk-Engine
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
 .venv\Scripts\activate
 ```
 
-### Step 2: Install dependencies
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 3: Generate the dataset
+Run the Streamlit dashboard:
 
 ```bash
-python src/data_gen.py
+streamlit run app/Home.py
 ```
 
-### Step 4: Load data into SQLite
+## 🐳 Run API Using Docker
+
+Build the Docker image:
 
 ```bash
-python src/load_db.py
+docker build -t rto-risk-engine .
 ```
 
-### Step 5: Run the dashboard
+Run the API:
 
 ```bash
-python -m streamlit run app/Home.py
+docker run -d -p 8000:8000 --name rto-api rto-risk-engine
 ```
 
-## 📁 Project Structure
+Open the API documentation:
 
 ```text
-RTO_Risk_Engine/
-│
-├── app/
-│   ├── Home.py
-│   └── pages/
-│
-├── config/
-├── data/
-│   ├── raw/
-│   ├── processed/
-│   └── rto.db
-│
-├── docs/
-├── models/
-├── notebooks/
-├── reports/
-├── src/
-│
-├── requirements.txt
-├── README.md
-└── .gitignore
+http://localhost:8000/docs
 ```
 
-## 💡 Business Recommendations
+## 🧪 Testing
 
-- Encourage prepaid payments for high-risk COD orders.
-- Confirm risky orders through WhatsApp.
-- Improve address verification.
-- Monitor new customer orders.
-- Track pincode and courier performance.
+API tests are available in the `tests/` directory.
 
-## ⚠️ Project Limitations
-
-- The dataset is synthetic, not real company data.
-- Model performance is based on a chronological test set.
-- Model predictions are not guaranteed delivery outcomes.
-- Savings calculations use an assumed prevention rate.
-- Courier and category differences are illustrative.
-
-## 👩‍💻 Project Purpose
-
-This project demonstrates practical skills in data analytics, SQL, Python, machine learning, model explainability, and dashboard development.
-
-## Automated API Testing
-
-The API is tested using Pytest and FastAPI TestClient.
-
-### Install Testing Libraries
-
-```bash
-pip install pytest httpx
-```
-
-### Run Tests
+Run tests:
 
 ```bash
 python -m pytest tests/test_api.py -v
 ```
 
-### Test Results
+## ⚠️ Limitations
 
-- Home endpoint: PASSED
-- Health endpoint: PASSED
-- RTO scoring endpoint: PASSED
-- Invalid order validation: PASSED
+- The dataset is synthetic, not real-world transaction data.
+- Model predictions are estimates and should not be treated as guaranteed outcomes.
+- Courier comparisons are exploratory and do not establish causal courier performance differences.
+- Savings estimates depend on configurable business assumptions.
 
-Total: 4 tests passed.
+## 👩‍💻 Author
 
+**Saloni Shetiya**
 
-## Project Architecture
+Data Analytics | Python | SQL | Machine Learning | Power BI
 
-```mermaid
-flowchart TD
-    A[Raw E-commerce Data] --> B[Data Cleaning]
-    B --> C[Feature Engineering]
-    C --> D[Machine Learning Model]
-    D --> E[RTO Risk Prediction]
-    E --> F[Business Rules]
-    F --> G[Recommended Action]
-    G --> H[Streamlit Dashboard]
-    G --> I[FastAPI]
-    I --> J[Docker Container]
-```
+GitHub: https://github.com/Salonikhivansara

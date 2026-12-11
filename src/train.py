@@ -2,6 +2,7 @@
 import os
 import json
 import joblib
+import numpy as np
 import pandas as pd
 
 from sklearn.pipeline import Pipeline
@@ -42,13 +43,15 @@ FEATURES = [
     "is_cod",
     "high_value_order",
     "high_value_cod",
-    "high_discount"
+    "high_discount",
+    "cod_new_customer",
+    "cod_new_high_value"
 ]
 
 TARGET = "is_rto"
 
 # =====================================================
-# 2. LOAD DATA
+# 2. LOAD AND VALIDATE DATA
 # =====================================================
 
 print("\nLoading processed dataset...")
@@ -61,7 +64,6 @@ df = df.sort_values(
     ["order_date", "order_id"]
 ).reset_index(drop=True)
 
-# Check required columns
 required_columns = FEATURES + [TARGET, "order_date"]
 
 missing_columns = [
@@ -75,24 +77,33 @@ if missing_columns:
     )
 
 if df[required_columns].isnull().any().any():
-    raise ValueError("Missing values found in training data.")
+    raise ValueError(
+        "Missing values found in training data."
+    )
+
+if "rto_probability" in df.columns:
+    raise ValueError(
+        "Target leakage column found!"
+    )
 
 # =====================================================
-# 3. CHRONOLOGICAL TRAIN / TEST SPLIT
+# 3. CHRONOLOGICAL 70 / 10 / 20 SPLIT
 # =====================================================
 
-split_date = df["order_date"].quantile(0.80)
+total_rows = len(df)
 
-train_df = df[
-    df["order_date"] < split_date
-].copy()
+train_end = int(total_rows * 0.70)
+validation_end = int(total_rows * 0.80)
 
-test_df = df[
-    df["order_date"] >= split_date
-].copy()
+train_df = df.iloc[:train_end].copy()
+validation_df = df.iloc[train_end:validation_end].copy()
+test_df = df.iloc[validation_end:].copy()
 
 X_train = train_df[FEATURES]
 y_train = train_df[TARGET]
+
+X_validation = validation_df[FEATURES]
+y_validation = validation_df[TARGET]
 
 X_test = test_df[FEATURES]
 y_test = test_df[TARGET]
@@ -100,26 +111,31 @@ y_test = test_df[TARGET]
 print("\nCHRONOLOGICAL DATA SPLIT")
 print("------------------------")
 
-print("Split date:", split_date)
-print("Training orders:", len(train_df))
-print("Testing orders:", len(test_df))
+for name, part in [
+    ("Training", train_df),
+    ("Validation", validation_df),
+    ("Testing", test_df)
+]:
+    print(f"\n{name} orders: {len(part)}")
 
-print(
-    "Training period:",
-    train_df["order_date"].min(),
-    "to",
-    train_df["order_date"].max()
-)
+    print(
+        f"{name} period:",
+        part["order_date"].min(),
+        "to",
+        part["order_date"].max()
+    )
 
-print(
-    "Testing period:",
-    test_df["order_date"].min(),
-    "to",
-    test_df["order_date"].max()
-)
+    print(
+        f"{name} RTO rate:",
+        round(part[TARGET].mean() * 100, 2),
+        "%"
+    )
+
+print("\nNumber of model features:", len(FEATURES))
+print("Features:", FEATURES)
 
 # =====================================================
-# 4. BUILD LOGISTIC REGRESSION MODEL
+# 4. BUILD MODEL
 # =====================================================
 
 model = Pipeline([
@@ -128,7 +144,6 @@ model = Pipeline([
         "classifier",
         LogisticRegression(
             max_iter=2000,
-            class_weight="balanced",
             random_state=42
         )
     )
@@ -143,46 +158,166 @@ print("\nTraining Logistic Regression...")
 model.fit(X_train, y_train)
 
 # =====================================================
-# 6. PREDICTIONS
+# 6. VALIDATION PREDICTIONS
 # =====================================================
 
-predictions = model.predict(X_test)
-
-probabilities = model.predict_proba(X_test)[:, 1]
+validation_probabilities = model.predict_proba(
+    X_validation
+)[:, 1]
 
 # =====================================================
-# 7. EVALUATION METRICS
+# 7. FIND BEST F1 THRESHOLD
 # =====================================================
 
-accuracy = accuracy_score(y_test, predictions)
+threshold_results = []
+
+thresholds = np.arange(0.05, 0.51, 0.01)
+
+for threshold in thresholds:
+
+    validation_predictions = (
+        validation_probabilities >= threshold
+    ).astype(int)
+
+    precision = precision_score(
+        y_validation,
+        validation_predictions,
+        zero_division=0
+    )
+
+    recall = recall_score(
+        y_validation,
+        validation_predictions,
+        zero_division=0
+    )
+
+    f1 = f1_score(
+        y_validation,
+        validation_predictions,
+        zero_division=0
+    )
+
+    threshold_results.append({
+        "threshold": float(threshold),
+        "precision": float(precision),
+        "recall": float(recall),
+        "f1": float(f1)
+    })
+
+best_result = max(
+    threshold_results,
+    key=lambda result: result["f1"]
+)
+
+best_threshold = best_result["threshold"]
+
+print("\nTHRESHOLD SELECTION")
+print("-------------------")
+
+print(f"Selected threshold: {best_threshold:.2f}")
+
+print(
+    f"Validation precision: "
+    f"{best_result['precision'] * 100:.2f}%"
+)
+
+print(
+    f"Validation recall: "
+    f"{best_result['recall'] * 100:.2f}%"
+)
+
+print(
+    f"Validation F1: {best_result['f1']:.4f}"
+)
+
+print("\nVALIDATION THRESHOLD COMPARISON")
+print("--------------------------------")
+
+for result in threshold_results:
+    if round(result["threshold"], 2) in [
+        0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50
+    ]:
+        print(
+            f"Threshold: {result['threshold']:.2f} | "
+            f"Precision: {result['precision'] * 100:.2f}% | "
+            f"Recall: {result['recall'] * 100:.2f}% | "
+            f"F1: {result['f1']:.4f}"
+        )
+
+# =====================================================
+# 8. FINAL TEST EVALUATION
+# =====================================================
+
+print("\nFINAL TEST EVALUATION")
+print("---------------------")
+
+test_probabilities = model.predict_proba(
+    X_test
+)[:, 1]
+
+test_predictions = (
+    test_probabilities >= best_threshold
+).astype(int)
+
+accuracy = accuracy_score(
+    y_test,
+    test_predictions
+)
 
 precision = precision_score(
-    y_test, predictions, zero_division=0
+    y_test,
+    test_predictions,
+    zero_division=0
 )
 
 recall = recall_score(
-    y_test, predictions, zero_division=0
+    y_test,
+    test_predictions,
+    zero_division=0
 )
 
 f1 = f1_score(
-    y_test, predictions, zero_division=0
+    y_test,
+    test_predictions,
+    zero_division=0
 )
 
 pr_auc = average_precision_score(
-    y_test, probabilities
+    y_test,
+    test_probabilities
 )
 
 brier = brier_score_loss(
-    y_test, probabilities
+    y_test,
+    test_probabilities
+)
+
+print(f"Selected threshold: {best_threshold:.2f}")
+print(f"Accuracy: {accuracy * 100:.2f}%")
+print(f"RTO Precision: {precision * 100:.2f}%")
+print(f"RTO Recall: {recall * 100:.2f}%")
+print(f"F1 Score: {f1:.4f}")
+print(f"PR-AUC: {pr_auc:.4f}")
+print(f"Brier Score: {brier:.4f}")
+
+print("\nCLASSIFICATION REPORT")
+print("---------------------")
+
+print(
+    classification_report(
+        y_test,
+        test_predictions,
+        zero_division=0
+    )
 )
 
 # =====================================================
-# 8. TOP-DECILE ANALYSIS
+# 9. TOP-DECILE ANALYSIS
 # =====================================================
 
 results = pd.DataFrame({
     "actual_rto": y_test.values,
-    "predicted_risk": probabilities
+    "predicted_risk": test_probabilities
 })
 
 top_decile_count = max(
@@ -212,31 +347,25 @@ top_decile_capture = (
     if results["actual_rto"].sum() > 0 else 0
 )
 
-# =====================================================
-# 9. DISPLAY RESULTS
-# =====================================================
-
-print("\nMODEL EVALUATION")
-print("----------------")
-
-print(f"Accuracy: {accuracy * 100:.2f}%")
-print(f"RTO Precision: {precision * 100:.2f}%")
-print(f"RTO Recall: {recall * 100:.2f}%")
-print(f"F1 Score: {f1:.4f}")
-print(f"PR-AUC: {pr_auc:.4f}")
-print(f"Brier Score: {brier:.4f}")
-
 print("\nTOP-DECILE ANALYSIS")
 print("-------------------")
 
-print(f"Overall RTO Rate: {overall_rto_rate * 100:.2f}%")
-print(f"Top 10% RTO Rate: {top_decile_rto_rate * 100:.2f}%")
-print(f"Top-Decile Lift: {top_decile_lift:.2f}x")
-print(f"Top-Decile RTO Capture: {top_decile_capture * 100:.2f}%")
+print(
+    f"Overall RTO Rate: "
+    f"{overall_rto_rate * 100:.2f}%"
+)
 
-print("\nCLASSIFICATION REPORT")
-print("---------------------")
-print(classification_report(y_test, predictions))
+print(
+    f"Top 10% RTO Rate: "
+    f"{top_decile_rto_rate * 100:.2f}%"
+)
+
+print(f"Top-Decile Lift: {top_decile_lift:.2f}x")
+
+print(
+    f"Top-Decile RTO Capture: "
+    f"{top_decile_capture * 100:.2f}%"
+)
 
 # =====================================================
 # 10. SAVE MODEL AND METRICS
@@ -249,19 +378,37 @@ joblib.dump(model, MODEL_PATH)
 
 metrics = {
     "model": "Logistic Regression",
-    "split_date": str(split_date),
+    "features": FEATURES,
+    "split_method": "Chronological 70/10/20",
     "training_orders": int(len(train_df)),
+    "validation_orders": int(len(validation_df)),
     "testing_orders": int(len(test_df)),
-    "accuracy": round(float(accuracy), 4),
-    "precision": round(float(precision), 4),
-    "recall": round(float(recall), 4),
-    "f1_score": round(float(f1), 4),
-    "pr_auc": round(float(pr_auc), 4),
-    "brier_score": round(float(brier), 4),
+    "selected_threshold": round(float(best_threshold), 4),
+    "validation_precision": round(
+        best_result["precision"], 4
+    ),
+    "validation_recall": round(
+        best_result["recall"], 4
+    ),
+    "validation_f1": round(
+        best_result["f1"], 4
+    ),
+    "test_accuracy": round(float(accuracy), 4),
+    "test_precision": round(float(precision), 4),
+    "test_recall": round(float(recall), 4),
+    "test_f1": round(float(f1), 4),
+    "test_pr_auc": round(float(pr_auc), 4),
+    "test_brier_score": round(float(brier), 4),
     "overall_rto_rate": round(float(overall_rto_rate), 4),
-    "top_decile_rto_rate": round(float(top_decile_rto_rate), 4),
-    "top_decile_lift": round(float(top_decile_lift), 4),
-    "top_decile_capture": round(float(top_decile_capture), 4)
+    "top_decile_rto_rate": round(
+        float(top_decile_rto_rate), 4
+    ),
+    "top_decile_lift": round(
+        float(top_decile_lift), 4
+    ),
+    "top_decile_capture": round(
+        float(top_decile_capture), 4
+    )
 }
 
 with open(REPORT_PATH, "w") as file:

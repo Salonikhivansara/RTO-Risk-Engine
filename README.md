@@ -2,15 +2,18 @@
 
 ### E-commerce Return-to-Origin (RTO) Risk Analytics
 
-An end-to-end data analytics and machine learning project that estimates the Return-to-Origin (RTO) risk of e-commerce orders and recommends actions to help businesses manage potential RTO losses.
+An end-to-end data analytics and machine learning project that predicts potential e-commerce Return-to-Origin (RTO) risk, recommends business actions, and estimates possible savings from RTO prevention.
 
-**Live Dashboard:** https://rto-risk-engine-qtpmqutkmqyvzx6bw9nkuk.streamlit.app/
+The project combines Python, SQL, machine learning, Streamlit, FastAPI, and business analytics in one portfolio application.
 
-**Live API:** https://rto-risk-engine-api.onrender.com
+> **Current development version:** V3 - Logistic Regression with 18 engineered features.
+> **Deployment status:** The public hosted links below still run the earlier V2 version. V3 is currently under local development and has not been deployed.
 
-**API Documentation:** https://rto-risk-engine-api.onrender.com/docs
+**Existing V2 Dashboard:** https://rto-risk-engine-qtpmqutkmqyvzx6bw9nkuk.streamlit.app/
 
-> Note: The deployed links may still run an earlier version until the latest local changes are deployed.
+**Existing V2 API:** https://rto-risk-engine-api.onrender.com
+
+**Existing V2 API Documentation:** https://rto-risk-engine-api.onrender.com/docs
 
 ---
 
@@ -18,64 +21,70 @@ An end-to-end data analytics and machine learning project that estimates the Ret
 
 Cash on Delivery (COD) orders can result in Return-to-Origin when customers refuse or fail to accept deliveries.
 
-RTO creates additional costs for e-commerce businesses, including forward shipping, reverse shipping, packaging, and COD fees.
+RTO creates additional costs for e-commerce businesses, including:
 
-This project demonstrates how data analytics and machine learning can help identify potentially risky orders before dispatch and recommend suitable business actions.
+- Forward shipping
+- Reverse shipping
+- Packaging
+- COD-related fees
+
+This project demonstrates how analytics and machine learning can help identify potentially risky orders before dispatch and recommend appropriate business actions.
 
 ## 💡 Project Objectives
 
 - Predict the probability of RTO for individual orders.
-- Identify high-risk orders using customer and order information.
-- Recommend actions such as `SHIP`, `WHATSAPP_CONFIRM`, `PUSH_PREPAID`, and `BLOCK_COD`.
-- Analyze RTO patterns across pincodes and courier partners.
-- Estimate potential savings through an RTO savings simulator.
-- Provide predictions through a FastAPI service.
+- Identify potentially high-risk orders.
+- Recommend suitable order-management actions.
+- Analyze RTO patterns across pincodes.
+- Compare courier partners using RTO performance.
+- Simulate potential gross savings from RTO prevention.
+- Provide predictions through a REST API.
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
 | Category | Tools |
 |---|---|
 | Programming | Python |
 | Data Analysis | Pandas, NumPy |
 | Database | SQLite |
-| Machine Learning | Scikit-learn, LightGBM |
-| Model Explainability | SHAP |
-| Dashboard | Streamlit |
+| Machine Learning | Scikit-learn |
+| Model | Logistic Regression |
+| Visualization | Matplotlib, Streamlit |
 | API | FastAPI |
-| Deployment | Docker, Render, Streamlit Community Cloud |
-| Testing | Pytest |
+| API Testing | Pytest |
+| Deployment Experiments | Docker, Render, Streamlit Community Cloud |
 | Version Control | Git, GitHub |
 
-## 📊 Dataset
+## 📊 Dataset Overview
 
-This project uses a synthetically generated dataset containing **300,000 e-commerce orders**.
+V3 uses a synthetically generated dataset containing **300,000 e-commerce orders**.
 
 | Metric | Result |
 |---|---:|
 | Total Orders | 300,000 |
-| RTO Orders | 82,036 |
-| Delivered Orders | 217,964 |
-| Overall RTO Rate | 27.35% |
-| COD RTO Rate | 33.91% |
-| Prepaid RTO Rate | 15.05% |
-| Unique Customers | 49,874 |
+| RTO Orders | 60,366 |
+| Non-RTO Orders | 239,634 |
+| Overall RTO Rate | 20.12% |
+| COD Orders | 65% |
+| Prepaid Orders | 35% |
+| Unique Customers | 83,633 |
+| Courier Partners | 8 |
+| Pincodes | 36 |
 
-The dataset contains order, customer, payment, courier, product category, pincode, and address-quality information.
+The generated dataset covers December 2025 to November 2026.
 
-The data is synthetic and does not represent actual customer or business transactions.
+It includes order value, customer history, payment method, discount, courier partner, product category, pincode, and address-quality information.
 
-## 🎬 Project Demo
-
-![RTO Risk Engine Demo](RTO_Risk_Engine_Demo.gif)
+**Important:** All records are synthetic. They do not represent actual customer transactions or measured business performance.
 
 ## ⚙️ Project Features
 
 ### 1. Business Overview Dashboard
 
 Displays:
-- Total orders
-- RTO orders
-- Delivered orders
+
+- Total orders and RTO orders
+- Non-RTO orders
 - Overall RTO rate
 - RTO rate by payment method
 - RTO rate by customer type
@@ -83,91 +92,148 @@ Displays:
 
 ### 2. Order Risk Scorer
 
-Accepts order information and estimates the probability of RTO.
+Accepts individual order details and predicts RTO risk.
 
-It also recommends a business action based on the predicted risk and payment method.
+Inputs include:
+
+- Order value
+- Previous customer orders
+- Address quality
+- Payment method
+- Discount percentage
+- Order date
+- Order hour
+
+The model uses 18 engineered features and recommends a business action.
 
 ### 3. Pincode RTO Analysis
 
 - Compares RTO rates across pincodes.
-- Highlights the highest-risk and lowest-risk pincodes.
+- Identifies the highest-risk and lowest-risk pincodes.
 - Displays the top 10 high-risk pincodes.
-- Provides a complete pincode performance table.
+- Provides pincode-level performance analysis.
 
 ### 4. RTO Savings Simulator
 
-Estimates potential gross savings by simulating RTO prevention among high-risk orders.
+Simulates potential gross savings by targeting the highest-risk 10% of orders.
 
-Users can adjust the assumed prevention rate and explore different business scenarios.
+Users can adjust the assumed prevention rate to explore different scenarios.
+
+The simulator uses an illustrative cost of ₹180 per RTO and excludes intervention costs, false-positive costs, and indirect costs.
 
 ### 5. Courier Partner Comparison
 
-Compares courier partners using:
+Compares eight courier partners using:
+
 - Total orders
 - RTO orders
 - RTO rate
-- Delivery rate
+- Non-RTO rate
+
+Non-RTO orders are treated as delivered for this synthetic dataset.
 
 ### 6. Prediction API
 
-A FastAPI service provides an endpoint to score individual orders.
+A FastAPI application provides:
+
+- `GET /` – API home
+- `GET /health` – Model health check
+- `POST /score` – Predict RTO risk and recommend an action
+
+Interactive API documentation is available at `/docs`.
 
 ## 🧠 Machine Learning
 
-The project explores multiple classification approaches:
+### Model Approach
 
-- Logistic Regression
-- LightGBM
-- Calibrated Logistic Regression
+V3 uses Logistic Regression with a StandardScaler preprocessing pipeline.
 
-Feature engineering includes:
-- Order value and order timing
-- Customer order history
-- Address quality
-- COD and prepaid indicators
-- High-value order indicators
-- Discount-related features
+The model was trained using 18 features:
 
-A chronological data split is used to reduce the risk of training on future records when evaluating earlier predictions.
+1. order_value
+2. customer_past_orders
+3. address_quality_score
+4. order_month
+5. order_day
+6. order_weekday
+7. order_hour
+8. is_weekend
+9. is_night_order
+10. is_new_customer
+11. is_repeat_customer
+12. poor_address
+13. is_cod
+14. high_value_order
+15. high_value_cod
+16. high_discount
+17. cod_new_customer
+18. cod_new_high_value
 
-### Model Comparison
+### Training Strategy
 
-Logistic Regression and LightGBM were evaluated on a chronological 80/20 split.
+A chronological 70/10/20 split was used:
 
-| Metric | Logistic Regression | LightGBM |
-|---|---:|---:|
-| Accuracy | 61.79% | 63.04% |
-| RTO Precision | 35.70% | 36.14% |
-| RTO Recall | 62.04% | 58.38% |
-| RTO F1 Score | 0.4532 | 0.4464 |
-| PR-AUC | 0.3896 | 0.3861 |
-| Brier Score | 0.2192 | 0.2191 |
-| Top-Decile Lift | 1.83x | 1.78x |
+| Dataset | Orders |
+|---|---:|
+| Training | 210,000 |
+| Validation | 30,000 |
+| Final Testing | 60,000 |
 
-### Calibrated Model Evaluation
+The classification threshold was selected using validation-set F1 score.
 
-The calibrated Logistic Regression model was evaluated separately using a chronological 70/10/20 split:
+**Selected threshold: 0.21**
 
-- Training records: 210,000
-- Validation records: 30,000
-- Final test records: 60,000
-- Selected decision threshold: 0.22
-- Accuracy: 49.29%
-- RTO Precision: 31.54%
-- RTO Recall: 84.30%
-- RTO F1 Score: 0.4591
-- PR-AUC: 0.3904
-- Brier Score: 0.1775
+The final test set was kept separate from threshold selection.
 
-The threshold was selected using validation F1 score.
+### Final Test Results
 
-The calibrated model prioritizes recall, meaning it identifies a large proportion of RTO orders but also produces false positives. Business action thresholds are illustrative and have not been optimized against real intervention costs or profits.
+| Metric | Result |
+|---|---:|
+| Accuracy | 62.97% |
+| RTO Precision | 31.50% |
+| RTO Recall | 71.60% |
+| F1 Score | 0.4375 |
+| PR-AUC | 0.3881 |
+| Brier Score | 0.1435 |
+| Top-Decile RTO Rate | 46.75% |
+| Top-Decile Lift | 2.32x |
+| Top-Decile RTO Capture | 23.24% |
 
-The model comparison and calibrated model results use different data splits, so they should not be interpreted as a direct like-for-like comparison.
+### Model Interpretation
 
-All model results are based on synthetic data and do not guarantee real-world performance.
+The highest-risk 10% of test orders had an observed RTO rate of 46.75%, compared with an overall test-set RTO rate of approximately 20.11%.
 
-## 🚀 API Endpoints
+This represents approximately 2.32 times the overall RTO rate.
+
+The model prioritizes identifying potentially risky orders, but its precision is relatively low. Therefore, some orders flagged as high-risk would not actually become RTO orders.
+
+The model is **not probability-calibrated**. Its predicted probabilities should be treated as model scores rather than guaranteed real-world probabilities.
+
+All evaluation results are based on synthetic data.
+
+## 🚦 Business Action Rules
+
+The application uses shared business rules in `src/rules.py`.
+
+| Predicted RTO Risk | COD Action |
+|---|---|
+| Below 22% | SHIP |
+| 22% to below 40% | WHATSAPP_CONFIRM |
+| 40% to below 60% | PUSH_PREPAID |
+| 60% and above | BLOCK_COD |
+
+For prepaid orders:
+
+- Below 60%: SHIP
+- 60% and above: WHATSAPP_CONFIRM
+
+The model classification threshold (21%) is separate from the business-action thresholds (22%, 40%, and 60%).
+
+These action thresholds are illustrative business rules, not thresholds optimized using real intervention costs or profits.
+
+## 🔌 API Usage
+
+### Available Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -175,52 +241,72 @@ All model results are based on synthetic data and do not guarantee real-world pe
 | GET | `/health` | Health check |
 | POST | `/score` | Predict order RTO risk |
 
-Example prediction response:
+### Example Request
 
 ```json
 {
-  "rto_risk_percent": 49.39,
-  "recommended_action": "PUSH_PREPAID"
+  "order_value": 6500,
+  "customer_past_orders": 0,
+  "address_quality_score": 3,
+  "order_month": 12,
+  "order_day": 11,
+  "order_weekday": 4,
+  "order_hour": 21,
+  "discount_percent": 30,
+  "payment_method": "COD"
 }
 ```
 
-The actual API response may include additional fields such as the decision threshold and payment method.
+### Example Response
+
+```json
+{
+  "rto_risk_percent": 71.08,
+  "decision_threshold_percent": 21,
+  "recommended_action": "BLOCK_COD",
+  "payment_method": "COD"
+}
+```
 
 ## 🏗️ Project Architecture
 
 ```mermaid
 flowchart TD
-    A[Synthetic Order Data] --> B[Data Processing]
+    A[Synthetic Order Data] --> B[Data Cleaning]
     B --> C[Feature Engineering]
     C --> D[SQLite Database]
-    C --> E[Machine Learning Models]
-    E --> F[Calibrated Model]
-    F --> G[FastAPI Prediction API]
+    C --> E[Chronological Data Split]
+    E --> F[Logistic Regression Model]
+    F --> G[Model Evaluation]
     F --> H[Streamlit Dashboard]
-    G --> I[Docker]
-    I --> J[Render Deployment]
-    H --> K[Streamlit Cloud]
+    F --> I[FastAPI Prediction Service]
+    J[Shared Business Rules] --> H
+    J --> I
 ```
 
 ## 💰 Business Impact Simulation
 
-The simulator uses an illustrative cost-per-RTO assumption of ₹180:
+The simulator uses the following illustrative cost assumptions:
 
-| Cost Component | Assumption |
+| Cost Component | Assumed Cost |
 |---|---:|
 | Forward Shipping | ₹70 |
 | Reverse Shipping | ₹60 |
 | Packaging | ₹20 |
 | COD Fee | ₹30 |
-| **Total** | **₹180** |
+| **Total Cost per RTO** | **₹180** |
 
-Estimated gross savings depend on:
-- Number of high-risk orders
-- Observed RTO orders among those orders
-- Assumed prevention rate
-- Assumed cost per RTO
+Example scenario:
 
-These are historical scenario estimates using synthetic data. They are not guaranteed savings and exclude intervention costs and other indirect costs.
+| Metric | Result |
+|---|---:|
+| High-risk orders | 6,000 |
+| Observed RTOs in high-risk group | 2,805 |
+| Assumed prevention rate | 50% |
+| Estimated prevented RTOs | 1,403 |
+| Estimated gross savings | ₹252,540 |
+
+These are illustrative estimates using synthetic data and configurable assumptions. They are not guaranteed savings or measured intervention outcomes.
 
 ## 📁 Project Structure
 
@@ -244,8 +330,16 @@ RTO_Risk_Engine/
 │   └── rto.db
 │
 ├── models/
+│   └── rto_model.pkl
+│
 ├── reports/
+│   └── model_evaluation.json
+│
 ├── src/
+│   ├── data_gen.py
+│   ├── features.py
+│   ├── train.py
+│   └── rules.py
 │
 ├── tests/
 │   └── test_api.py
@@ -255,75 +349,110 @@ RTO_Risk_Engine/
 └── README.md
 ```
 
-## ▶️ Run Locally
+## 🚀 Run Locally
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Salonikhivansara/RTO-Risk-Engine.git
 cd RTO-Risk-Engine
 ```
 
-Create and activate a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
+```
+
+Activate it on Windows:
+
+```cmd
 .venv\Scripts\activate
 ```
 
-Install dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Run the Streamlit dashboard:
+### 4. Generate the dataset
+
+```bash
+python src/data_gen.py
+```
+
+### 5. Generate features
+
+```bash
+python src/features.py
+```
+
+### 6. Train the model
+
+```bash
+python src/train.py
+```
+
+### 7. Run the Streamlit dashboard
 
 ```bash
 streamlit run app/Home.py
 ```
 
-## 🐳 Run API Using Docker
-
-Build the Docker image:
+### 8. Run the FastAPI service
 
 ```bash
-docker build -t rto-risk-engine .
-```
-
-Run the API container:
-
-```bash
-docker run -d -p 8000:8000 --name rto-api rto-risk-engine
+uvicorn api.main:app --reload --port 8001
 ```
 
 Open the API documentation:
 
-http://localhost:8000/docs
+```text
+http://127.0.0.1:8001/docs
+```
 
 ## 🧪 Testing
 
-API tests are available in the `tests/` directory.
+Automated API tests are available in the `tests/` directory.
 
 Run:
 
 ```bash
-python -m pytest tests/test_api.py -v
+python -m pytest -v
 ```
+
+The current development version has passed:
+
+- 7 automated API tests
+- 5 direct business-rule boundary tests
 
 ## ⚠️ Limitations
 
-- The dataset is synthetic, not real-world transaction data.
-- Model predictions are estimates, not guaranteed outcomes.
-- The calibrated model has relatively low precision and can generate false positives.
-- Courier comparisons are exploratory and do not establish causal performance differences.
-- Savings estimates depend on configurable business assumptions.
-- Real-world deployment would require validation on actual business data and monitoring over time.
+- The dataset is synthetic and does not represent actual business transactions.
+- Model performance on synthetic data may not generalize to real e-commerce orders.
+- Model precision is relatively low, so false-positive predictions are expected.
+- The model is not probability-calibrated.
+- Business action thresholds are illustrative.
+- Courier comparisons do not establish real-world courier performance or causality.
+- Savings estimates depend on assumed prevention rates and costs.
+- The simulator does not include intervention costs, false-positive costs, or indirect costs.
+- Real-world deployment would require historical business data, external validation, monitoring, and testing of intervention outcomes.
 
-## 👩‍💻 Author
+## 👩‍💻 Project Purpose
 
-**Saloni Shetiya**
+This project was developed as a data analytics and machine learning portfolio project to demonstrate:
 
-Data Analytics | Python | SQL | Machine Learning | Power BI
+- Data generation and preprocessing
+- Exploratory data analysis
+- Feature engineering
+- Classification model development
+- Model evaluation
+- Business analytics and visualization
+- REST API development
+- Automated testing
+- End-to-end project development
 
-GitHub: https://github.com/Salonikhivansara
+---
+
+**RTO Risk Engine | Data Analytics & Machine Learning Portfolio Project**

@@ -15,22 +15,53 @@ from src.rules import recommend_action
 
 st.set_page_config(
     page_title="RTO Order Risk Scorer",
-    page_icon="🎯",
+    page_icon="📦",
     layout="centered"
 )
 
-st.title("🎯 RTO Order Risk Scorer")
+st.title("📦 RTO Order Risk Scorer")
 
 st.write(
     "Enter order details to estimate the probability of an order "
     "being returned to origin (RTO)."
 )
 
-st.caption("Model predictions are based on synthetic training data.")
+st.caption(
+    "Predictions use a Logistic Regression model trained on "
+    "synthetic e-commerce order data."
+)
 
-# Load calibrated model
-MODEL_PATH = BASE_DIR / "models" / "calibrated_rto_model.pkl"
+# Shared thresholds
+HIGH_VALUE_THRESHOLD = 5000
+HIGH_DISCOUNT_THRESHOLD = 25
+POOR_ADDRESS_THRESHOLD = 3
+DECISION_THRESHOLD = 0.21
+
+# Load v3 model
+MODEL_PATH = BASE_DIR / "models" / "rto_model.pkl"
 model = joblib.load(MODEL_PATH)
+
+# Exact feature order used during training
+FEATURES = [
+    "order_value",
+    "customer_past_orders",
+    "address_quality_score",
+    "order_month",
+    "order_day",
+    "order_weekday",
+    "order_hour",
+    "is_weekend",
+    "is_night_order",
+    "is_new_customer",
+    "is_repeat_customer",
+    "poor_address",
+    "is_cod",
+    "high_value_order",
+    "high_value_cod",
+    "high_discount",
+    "cod_new_customer",
+    "cod_new_high_value"
+]
 
 st.subheader("Order Details")
 
@@ -84,16 +115,50 @@ order_hour = st.slider(
 if st.button("Predict RTO Risk", type="primary"):
 
     is_weekend = int(order_date.weekday() >= 5)
-    is_night_order = int(order_hour >= 22 or order_hour < 6)
-    is_new_customer = int(customer_past_orders == 0)
-    is_repeat_customer = int(customer_past_orders > 0)
-    poor_address = int(address_quality_score <= 3)
-    is_cod = int(payment_method == "COD")
-    high_value_order = int(order_value >= 5000)
-    high_value_cod = int(order_value >= 5000 and is_cod == 1)
-    high_discount = int(discount_percent >= 30)
 
-    new_order = pd.DataFrame([{
+    is_night_order = int(
+        order_hour <= 5 or order_hour >= 22
+    )
+
+    is_new_customer = int(
+        customer_past_orders == 0
+    )
+
+    is_repeat_customer = int(
+        customer_past_orders > 0
+    )
+
+    poor_address = int(
+        address_quality_score <= POOR_ADDRESS_THRESHOLD
+    )
+
+    is_cod = int(
+        payment_method == "COD"
+    )
+
+    high_value_order = int(
+        order_value >= HIGH_VALUE_THRESHOLD
+    )
+
+    high_value_cod = int(
+        high_value_order == 1 and is_cod == 1
+    )
+
+    high_discount = int(
+        discount_percent >= HIGH_DISCOUNT_THRESHOLD
+    )
+
+    cod_new_customer = int(
+        is_cod == 1 and is_new_customer == 1
+    )
+
+    cod_new_high_value = int(
+        is_cod == 1
+        and is_new_customer == 1
+        and high_value_order == 1
+    )
+
+    features = {
         "order_value": order_value,
         "customer_past_orders": customer_past_orders,
         "address_quality_score": address_quality_score,
@@ -109,10 +174,19 @@ if st.button("Predict RTO Risk", type="primary"):
         "is_cod": is_cod,
         "high_value_order": high_value_order,
         "high_value_cod": high_value_cod,
-        "high_discount": high_discount
-    }])
+        "high_discount": high_discount,
+        "cod_new_customer": cod_new_customer,
+        "cod_new_high_value": cod_new_high_value
+    }
 
-    probability = model.predict_proba(new_order)[0][1]
+    new_order = pd.DataFrame(
+        [features],
+        columns=FEATURES
+    )
+
+    probability = float(
+        model.predict_proba(new_order)[0][1]
+    )
 
     action = recommend_action(
         probability,
@@ -127,9 +201,11 @@ if st.button("Predict RTO Risk", type="primary"):
         f"{probability * 100:.2f}%"
     )
 
-    st.progress(float(probability))
+    st.progress(probability)
 
-    st.caption("Decision threshold: 22%")
+    st.caption(
+        f"Model decision threshold: {DECISION_THRESHOLD:.0%}"
+    )
 
     st.subheader("Recommended Business Action")
 

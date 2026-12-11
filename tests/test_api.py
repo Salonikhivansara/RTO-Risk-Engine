@@ -28,8 +28,10 @@ def test_home():
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["status"] == "healthy"
-    assert response.json()["decision_threshold"] == 0.22
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert data["decision_threshold"] == 0.21
+    assert data["model"] == "Logistic Regression - 18 Features"
 
 
 def test_score():
@@ -39,8 +41,10 @@ def test_score():
     data = response.json()
 
     assert "rto_risk_percent" in data
+    assert "decision_threshold_percent" in data
     assert "recommended_action" in data
     assert data["payment_method"] == "COD"
+    assert data["decision_threshold_percent"] == 21
     assert 0 <= data["rto_risk_percent"] <= 100
 
 
@@ -51,6 +55,7 @@ def test_prepaid_order():
     )
 
     assert response.status_code == 200
+    assert response.json()["payment_method"] == "Prepaid"
     assert response.json()["recommended_action"] != "BLOCK_COD"
 
 

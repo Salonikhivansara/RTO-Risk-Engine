@@ -1,94 +1,197 @@
 
-import pandas as pd
-import joblib
+import json
 import os
 
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
+import joblib
+import numpy as np
+import pandas as pd
+
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.model_selection import TimeSeriesSplit
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     brier_score_loss,
-    classification_report
+    classification_report,
+    f1_score,
+    precision_score,
+    recall_score,
 )
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
-# Load processed data
-df = pd.read_csv("data/processed/rto_features.csv")
 
-df["order_date"] = pd.to_datetime(df["order_date"])
-df = df.sort_values("order_date").reset_index(drop=True)
-
-# Select features (exclude rto_probability to prevent leakage)
-features = [
+FEATURES = [
     "order_value",
     "customer_past_orders",
     "address_quality_score",
     "order_month",
     "order_day",
     "order_weekday",
+    "order_hour",
+    "is_weekend",
+    "is_night_order",
     "is_new_customer",
+    "is_repeat_customer",
     "poor_address",
-    "is_cod"
+    "is_cod",
+    "high_value_order",
+    "high_value_cod",
+    "high_discount",
 ]
 
-X = df[features]
-y = df["is_rto"]
 
-# Time-based train/test split
-split_index = int(len(df) * 0.80)
+def main():
+    print("\nLoading processed dataset...")
 
-X_train = X.iloc[:split_index]
-X_test = X.iloc[split_index:]
+    df = pd.read_csv("data/processed/rto_features.csv")
+    df["order_date"] = pd.to_datetime(df["order_date"])
+    df = df.sort_values("order_date").reset_index(drop=True)
 
-y_train = y.iloc[:split_index]
-y_test = y.iloc[split_index:]
+    X = df[FEATURES]
+    y = df["is_rto"].astype(int)
 
-# Base Logistic Regression model
-base_model = Pipeline([
-    ("scaler", StandardScaler()),
-    ("classifier", LogisticRegression(max_iter=2000))
-])
+    # Chronological split: 70% train, 10% validation, 20% test.
+    train_end = int(len(df) * 0.70)
+    validation_end = int(len(df) * 0.80)
 
-# Calibrate using chronological cross-validation
-calibrated_model = CalibratedClassifierCV(
-    estimator=base_model,
-    method="sigmoid",
-    cv=TimeSeriesSplit(n_splits=3)
-)
+    X_train = X.iloc[:train_end]
+    y_train = y.iloc[:train_end]
 
-# Train calibrated model
-calibrated_model.fit(X_train, y_train)
+    X_validation = X.iloc[train_end:validation_end]
+    y_validation = y.iloc[train_end:validation_end]
 
-# Predict on future test data
-predictions = calibrated_model.predict(X_test)
-probabilities = calibrated_model.predict_proba(X_test)[:, 1]
+    X_test = X.iloc[validation_end:]
+    y_test = y.iloc[validation_end:]
 
-# Evaluate
-print("\nCALIBRATED MODEL EVALUATION")
-print("---------------------------")
+    print("\nCHRONOLOGICAL DATA SPLIT")
+    print("------------------------")
+    print("Training orders:", len(X_train))
+    print("Validation orders:", len(X_validation))
+    print("Testing orders:", len(X_test))
 
-print(
-    "Accuracy:",
-    round(accuracy_score(y_test, predictions) * 100, 2),
-    "%"
-)
+    base_model = Pipeline([
+        ("scaler", StandardScaler()),
+        ("classifier", LogisticRegression(
+            class_weight="balanced",
+            max_iter=2000,
+            random_state=42,
+        )),
+    ])
 
-print(
-    "Brier Score:",
-    round(brier_score_loss(y_test, probabilities), 4)
-)
+    calibrated_model = CalibratedClassifierCV(
+        estimator=base_model,
+        method="sigmoid",
+        cv=TimeSeriesSplit(n_splits=3),
+        ensemble=True,
+    )
 
-print("\nClassification Report:")
-print(classification_report(y_test, predictions))
+    print("\nTraining calibrated model...")
+    calibrated_model.fit(X_train, y_train)
 
-# Save calibrated model
-os.makedirs("models", exist_ok=True)
+    # Select the classification threshold using validation data only.
+    validation_probabilities = calibrated_model.predict_proba(
+        X_validation
+    )[:, 1]
 
-joblib.dump(
-    calibrated_model,
-    "models/calibrated_rto_model.pkl"
-)
+    best_threshold = 0.50
+    best_f1 = -1
+    best_precision = 0
 
-print("\nCalibrated model saved successfully!")
+    for threshold in np.arange(0.05, 0.96, 0.01):
+        validation_predictions = (
+            validation_probabilities >= threshold
+        ).astype(int)
+
+        current_f1 = f1_score(
+            y_validation,
+            validation_predictions,
+            zero_division=0,
+        )
+        current_precision = precision_score(
+            y_validation,
+            validation_predictions,
+            zero_division=0,
+        )
+
+        if (current_f1, current_precision) > (best_f1, best_precision):
+            best_f1 = current_f1
+            best_precision = current_precision
+            best_threshold = float(round(threshold, 2))
+
+    print("\nVALIDATION THRESHOLD")
+    print("--------------------")
+    print("Selected threshold:", best_threshold)
+    print("Validation F1:", round(best_f1, 4))
+    print("Validation precision:", round(best_precision, 4))
+
+    # Evaluate once on the untouched final test period.
+    test_probabilities = calibrated_model.predict_proba(X_test)[:, 1]
+    test_predictions = (
+        test_probabilities >= best_threshold
+    ).astype(int)
+
+    metrics = {
+        "model": "Calibrated Logistic Regression",
+        "training_orders": int(len(X_train)),
+        "validation_orders": int(len(X_validation)),
+        "testing_orders": int(len(X_test)),
+        "selected_threshold": best_threshold,
+        "validation_f1": round(float(best_f1), 4),
+        "test_accuracy": round(float(
+            accuracy_score(y_test, test_predictions)
+        ), 4),
+        "test_precision": round(float(
+            precision_score(y_test, test_predictions, zero_division=0)
+        ), 4),
+        "test_recall": round(float(
+            recall_score(y_test, test_predictions, zero_division=0)
+        ), 4),
+        "test_f1_score": round(float(
+            f1_score(y_test, test_predictions, zero_division=0)
+        ), 4),
+        "test_pr_auc": round(float(
+            average_precision_score(y_test, test_probabilities)
+        ), 4),
+        "test_brier_score": round(float(
+            brier_score_loss(y_test, test_probabilities)
+        ), 4),
+        "test_rto_rate": round(float(y_test.mean()), 4),
+    }
+
+    print("\nFINAL TEST EVALUATION")
+    print("---------------------")
+    for key, value in metrics.items():
+        print(f"{key}: {value}")
+
+    print("\nCLASSIFICATION REPORT")
+    print("---------------------")
+    print(classification_report(
+        y_test,
+        test_predictions,
+        zero_division=0,
+    ))
+
+    os.makedirs("models", exist_ok=True)
+    os.makedirs("reports", exist_ok=True)
+
+    joblib.dump(
+        calibrated_model,
+        "models/calibrated_rto_model.pkl",
+    )
+
+    with open(
+        "reports/calibrated_model_evaluation.json",
+        "w",
+        encoding="utf-8",
+    ) as file:
+        json.dump(metrics, file, indent=4)
+
+    print("\nMODEL SAVED: models/calibrated_rto_model.pkl")
+    print("METRICS SAVED: reports/calibrated_model_evaluation.json")
+    print("\nCalibration and threshold selection completed!")
+
+
+if __name__ == "__main__":
+    main()

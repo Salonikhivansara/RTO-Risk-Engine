@@ -1,61 +1,128 @@
 
-import sqlite3
-import pandas as pd
 import os
+import pandas as pd
 
-# Database path
-db_path = os.path.join("data", "rto.db")
+# =====================================================
+# 1. FILE PATHS
+# =====================================================
 
-# Connect to SQLite
-conn = sqlite3.connect(db_path)
+INPUT_PATH = "data/raw/rto_orders.csv"
+OUTPUT_PATH = "data/processed/rto_features.csv"
 
-# Load orders
-df = pd.read_sql_query("SELECT * FROM orders", conn)
+# =====================================================
+# 2. LOAD RAW DATA
+# =====================================================
 
-conn.close()
+if not os.path.exists(INPUT_PATH):
+    raise FileNotFoundError(
+        f"Dataset not found: {INPUT_PATH}"
+    )
 
-# Convert order date
+df = pd.read_csv(INPUT_PATH)
+
 df["order_date"] = pd.to_datetime(df["order_date"])
 
-# Create date-based features
+# Always process orders chronologically
+df = df.sort_values(
+    ["order_date", "order_id"]
+).reset_index(drop=True)
+
+# =====================================================
+# 3. DATE FEATURES
+# =====================================================
+
 df["order_month"] = df["order_date"].dt.month
 df["order_day"] = df["order_date"].dt.day
-df["order_weekday"] = df["order_date"].dt.dayofweek
+df["order_weekday"] = df["order_date"].dt.day_of_week
+df["order_hour"] = df["order_date"].dt.hour
 
-# Create customer features
+df["is_weekend"] = (
+    df["order_weekday"] >= 5
+).astype(int)
+
+df["is_night_order"] = (
+    (df["order_hour"] <= 5)
+    | (df["order_hour"] >= 22)
+).astype(int)
+
+# =====================================================
+# 4. CUSTOMER FEATURES
+# =====================================================
+
 df["is_new_customer"] = (
     df["customer_past_orders"] == 0
 ).astype(int)
 
-# Create address risk feature
+df["is_repeat_customer"] = (
+    df["customer_past_orders"] > 0
+).astype(int)
+
+# =====================================================
+# 5. ADDRESS AND PAYMENT FEATURES
+# =====================================================
+
 df["poor_address"] = (
     df["address_quality_score"] <= 3
 ).astype(int)
 
-# Create payment feature
 df["is_cod"] = (
     df["payment_method"] == "COD"
 ).astype(int)
 
-# Display results
-print("FEATURE ENGINEERING COMPLETED!")
-print("Dataset shape:", df.shape)
+df["high_value_order"] = (
+    df["order_value"] >= 3000
+).astype(int)
 
-print("\nNew features:")
-print(df[[
-    "order_month",
-    "order_day",
-    "order_weekday",
-    "is_new_customer",
-    "poor_address",
-    "is_cod"
-]].head())
+df["high_value_cod"] = (
+    (df["order_value"] >= 3000)
+    & (df["payment_method"] == "COD")
+).astype(int)
 
-# Save processed data
-output_path = os.path.join("data", "processed", "rto_features.csv")
+df["high_discount"] = (
+    df["discount_percent"] >= 25
+).astype(int)
+
+# =====================================================
+# 6. SAVE PROCESSED DATA
+# =====================================================
 
 os.makedirs("data/processed", exist_ok=True)
 
-df.to_csv(output_path, index=False)
+df.to_csv(OUTPUT_PATH, index=False)
 
-print("\nProcessed data saved to:", output_path)
+# =====================================================
+# 7. DATA QUALITY SUMMARY
+# =====================================================
+
+print("\nFEATURE ENGINEERING COMPLETED!")
+print("--------------------------------")
+
+print("Dataset shape:", df.shape)
+print("Total orders:", len(df))
+print("Total features:", len(df.columns))
+
+print("\nNew features:")
+print([
+    "order_month",
+    "order_day",
+    "order_weekday",
+    "order_hour",
+    "is_weekend",
+    "is_night_order",
+    "is_new_customer",
+    "is_repeat_customer",
+    "poor_address",
+    "is_cod",
+    "high_value_order",
+    "high_value_cod",
+    "high_discount"
+])
+
+print("\nMissing values:", df.isnull().sum().sum())
+print("Target column available:", "is_rto" in df.columns)
+print(
+    "Probability leakage column:",
+    "rto_probability" in df.columns
+)
+
+print("\nSaved processed dataset:", OUTPUT_PATH)

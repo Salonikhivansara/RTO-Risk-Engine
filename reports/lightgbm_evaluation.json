@@ -1,0 +1,16 @@
+{
+    "model": "LightGBM",
+    "split_date": "2026-09-17 21:24:15.200000",
+    "training_orders": 240000,
+    "testing_orders": 60000,
+    "accuracy": 0.6304,
+    "precision": 0.3614,
+    "recall": 0.5838,
+    "f1_score": 0.4464,
+    "pr_auc": 0.3861,
+    "brier_score": 0.2191,
+    "overall_rto_rate": 0.2553,
+    "top_decile_rto_rate": 0.4538,
+    "top_decile_lift": 1.7779,
+    "top_decile_capture": 0.1778
+}

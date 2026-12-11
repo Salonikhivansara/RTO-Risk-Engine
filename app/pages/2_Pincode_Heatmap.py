@@ -1,9 +1,13 @@
+
 import streamlit as st
 import pandas as pd
 
 st.title("📍 Pincode RTO Analysis")
 
-st.write("Analyze RTO risk across different pincodes.")
+st.write(
+    "Analyze RTO risk across different pincodes "
+    "and identify high-risk delivery locations."
+)
 
 # Load data
 df = pd.read_csv("data/processed/rto_features.csv")
@@ -23,28 +27,57 @@ pincode_analysis["rto_rate"] = (
     pincode_analysis["rto_rate"] * 100
 ).round(2)
 
-# Display analysis
-st.subheader("Pincode Performance")
-
-st.table(
-    pincode_analysis.sort_values(
-        "rto_rate", ascending=False
-    )
+# Sort pincodes
+pincode_analysis = pincode_analysis.sort_values(
+    "rto_rate", ascending=False
 )
 
-# Chart
-st.subheader("RTO Rate by Pincode")
+# Highest and lowest risk
+highest_risk = pincode_analysis.iloc[0]
+lowest_risk = pincode_analysis.iloc[-1]
 
-chart_data = pincode_analysis.set_index("pincode")["rto_rate"]
+# Dashboard metrics
+col1, col2 = st.columns(2)
+
+col1.metric(
+    "Highest RTO Pincode",
+    str(highest_risk["pincode"]),
+    f"{highest_risk['rto_rate']}% RTO"
+)
+
+col2.metric(
+    "Lowest RTO Pincode",
+    str(lowest_risk["pincode"]),
+    f"{lowest_risk['rto_rate']}% RTO"
+)
+
+st.divider()
+
+# Top 10 high-risk pincodes
+st.subheader("Top 10 High-Risk Pincodes")
+
+top_10 = pincode_analysis.head(10)
+
+chart_data = top_10.set_index("pincode")["rto_rate"]
 
 st.bar_chart(chart_data)
 
-# Highest RTO pincode
-highest_risk = pincode_analysis.loc[
-    pincode_analysis["rto_rate"].idxmax()
-]
+# Complete analysis table
+st.subheader("Complete Pincode Performance")
+
+st.dataframe(
+    pincode_analysis,
+    use_container_width=True,
+    hide_index=True
+)
 
 st.warning(
-    f"Highest RTO pincode: {highest_risk['pincode']} "
-    f"with {highest_risk['rto_rate']}% RTO rate."
+    f"Highest observed RTO risk: "
+    f"{highest_risk['pincode']} "
+    f"({highest_risk['rto_rate']}%)."
+)
+
+st.caption(
+    "Data source: Synthetic dataset | "
+    "Pincode-level historical analysis."
 )

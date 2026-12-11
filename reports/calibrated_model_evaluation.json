@@ -1,0 +1,15 @@
+{
+    "model": "Calibrated Logistic Regression",
+    "training_orders": 210000,
+    "validation_orders": 30000,
+    "testing_orders": 60000,
+    "selected_threshold": 0.22,
+    "validation_f1": 0.4633,
+    "test_accuracy": 0.4929,
+    "test_precision": 0.3154,
+    "test_recall": 0.843,
+    "test_f1_score": 0.4591,
+    "test_pr_auc": 0.3904,
+    "test_brier_score": 0.1775,
+    "test_rto_rate": 0.2553
+}

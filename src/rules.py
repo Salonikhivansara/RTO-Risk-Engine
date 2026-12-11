@@ -1,30 +1,27 @@
-def recommend_action(rto_risk):
 
-    if rto_risk >= 0.60:
-        return "BLOCK_COD"
+def recommend_action(rto_risk, payment_method="COD"):
+    """
+    Recommend an action based on RTO risk and payment method.
+    """
 
-    elif rto_risk >= 0.40:
-        return "PUSH_PREPAID"
+    risk = float(rto_risk)
+    payment = str(payment_method).strip().upper()
 
-    elif rto_risk >= 0.25:
-        return "WHATSAPP_CONFIRM"
+    if not 0 <= risk <= 1:
+        raise ValueError("RTO risk must be between 0 and 1.")
 
-    else:
+    # Prepaid orders cannot be blocked from COD.
+    if payment != "COD":
+        if risk >= 0.60:
+            return "WHATSAPP_CONFIRM"
         return "SHIP"
 
-
-# Test business rules
-if __name__ == "__main__":
-
-    test_risks = [0.75, 0.50, 0.30, 0.15]
-
-    print("RTO BUSINESS RULES TEST")
-    print("-----------------------")
-
-    for risk in test_risks:
-        action = recommend_action(risk)
-
-        print(
-            f"RTO Risk: {risk * 100:.0f}%"
-            f" | Action: {action}"
-        )
+    # COD order actions.
+    if risk >= 0.60:
+        return "BLOCK_COD"
+    elif risk >= 0.40:
+        return "PUSH_PREPAID"
+    elif risk >= 0.22:
+        return "WHATSAPP_CONFIRM"
+    else:
+        return "SHIP"

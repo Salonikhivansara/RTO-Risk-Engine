@@ -2,7 +2,7 @@
 import streamlit as st
 import pandas as pd
 
-st.title("Courier Partner Comparison")
+st.title("🚚 Courier Partner Comparison")
 
 st.write(
     "Compare courier partners based on order delivery "
@@ -17,10 +17,14 @@ def load_data():
 df = load_data()
 
 # Calculate courier performance
-courier_stats = df.groupby("courier_partner").agg(
-    total_orders=("order_id", "count"),
-    rto_orders=("is_rto", "sum")
-).reset_index()
+courier_stats = (
+    df.groupby("courier_partner")
+    .agg(
+        total_orders=("order_id", "count"),
+        rto_orders=("is_rto", "sum")
+    )
+    .reset_index()
+)
 
 courier_stats["delivered_orders"] = (
     courier_stats["total_orders"] - courier_stats["rto_orders"]
@@ -62,7 +66,11 @@ display_df = courier_stats.copy()
 display_df["rto_rate"] = display_df["rto_rate"].round(2)
 display_df["delivery_rate"] = display_df["delivery_rate"].round(2)
 
-st.table(display_df)
+st.dataframe(
+    display_df,
+    use_container_width=True,
+    hide_index=True
+)
 
 # RTO comparison chart
 st.subheader("RTO Rate by Courier")
@@ -82,6 +90,11 @@ st.bar_chart(
 best_courier = courier_stats.iloc[0]
 highest_rto_courier = courier_stats.iloc[-1]
 
+# Highest delivery rate
+best_delivery = courier_stats.loc[
+    courier_stats["delivery_rate"].idxmax()
+]
+
 st.divider()
 
 st.subheader("Key Findings")
@@ -94,6 +107,11 @@ st.write(
 st.write(
     f"Highest RTO rate: **{highest_rto_courier['courier_partner']}** "
     f"({highest_rto_courier['rto_rate']:.2f}%)"
+)
+
+st.write(
+    f"Highest delivery rate: **{best_delivery['courier_partner']}** "
+    f"({best_delivery['delivery_rate']:.2f}%)"
 )
 
 st.caption(

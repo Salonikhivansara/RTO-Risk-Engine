@@ -17,3 +17,10 @@ data/rto.db
 Thumbs.dbdesktop.ini
 
 /reports/screenshots/desktop.ini
+
+# Backup files
+data/rto_backup.db
+README_backup.md
+
+src/*_backup.py
+folder_structure.txt
